@@ -754,7 +754,15 @@
           </div>
         </div>
 
-        <form class="form" id="quote-form" novalidate>
+        <form class="form" id="quote-form" action="https://formsubmit.co/finngraham87@gmail.com" method="POST">
+          <input type="hidden" name="_subject" value="FG Electrical website enquiry">
+          <input type="hidden" name="_template" value="table">
+          <input type="hidden" name="_captcha" value="false">
+          <input type="hidden" name="page" value="index.html">
+          <p class="form-honey" aria-hidden="true">
+            <label for="enquiry-honey">Leave this field empty</label>
+            <input id="enquiry-honey" name="_honey" type="text" tabindex="-1" autocomplete="off">
+          </p>
           <div class="field">
             <label for="name">Your Name</label>
             <input id="name" name="name" type="text" autocomplete="name" placeholder="e.g. Sarah Bell" required>
@@ -768,6 +776,10 @@
               <label for="postcode">Postcode / Area in Cumbria</label>
               <input id="postcode" name="postcode" type="text" autocomplete="postal-code" autocapitalize="characters" placeholder="e.g. CA1" required>
             </div>
+          </div>
+          <div class="field">
+            <label for="email">Email <span class="field__optional">(optional — so Finn can reply by email)</span></label>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
           </div>
           <div class="field">
             <label for="service">Service needed</label>
@@ -788,7 +800,8 @@
             <label for="message">Property details or notes</label>
             <textarea id="message" name="message" rows="4" placeholder="Tell us about the property (number of bedrooms, age of home, or what you're looking to achieve)..."></textarea>
           </div>
-          <button class="btn btn--red btn--lg btn--block" type="submit">Send quote enquiry</button>
+          <button class="btn btn--red btn--lg btn--block" type="submit">Send enquiry</button>
+          <p class="service-form__note">Your enquiry is emailed to Finn when you send it.</p>
           <p class="form__status" id="form-status" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -855,6 +868,6 @@
       <svg class="ico" aria-hidden="true"><use href="#ico-wa"/></svg>
     </a>
   </nav>
-  <script src="site.js?v=surge-9"></script>
+  <script src="site.js?v=formsubmit-1"></script>
 </body>
 </html>

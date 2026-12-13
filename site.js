@@ -155,7 +155,53 @@
   observer.observe(sec);
 })();
 
-// Interactive 3-Step Quote Builder -> Sleek Structured Email & WhatsApp Job Sheet
+// Posts an enquiry to Finn via FormSubmit. Resolves only when the service accepts it.
+// Callers must not show a sent confirmation until this promise resolves.
+window.fgSendEnquiry = function (fields) {
+  var payload = { _template: 'table', _captcha: 'false', _honey: '' };
+  Object.keys(fields || {}).forEach(function (key) {
+    if (fields[key] == null) return;
+    payload[key] = fields[key];
+  });
+  if (String(payload._honey).trim()) {
+    return Promise.reject(new Error('honeypot'));
+  }
+  payload._honey = '';
+
+  var controller = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+
+  return fetch('https://formsubmit.co/ajax/finngraham87@gmail.com', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify(payload),
+    signal: controller ? controller.signal : undefined
+  }).then(function (response) {
+    if (timer) clearTimeout(timer);
+    return response.json().then(function (data) {
+      return { response: response, data: data || {} };
+    }, function () {
+      return { response: response, data: {} };
+    });
+  }, function (error) {
+    if (timer) clearTimeout(timer);
+    throw error;
+  }).then(function (result) {
+    var data = result.data || {};
+    var accepted = data.success === true || data.success === 'true';
+    if (!result.response.ok || !accepted) {
+      var failure = new Error(data.message || 'Enquiry could not be sent');
+      failure.status = result.response.status;
+      throw failure;
+    }
+    return data;
+  });
+};
+
+// Interactive 3-step quote builder. Sends the enquiry, then offers WhatsApp as an optional extra.
 (function () {
   var form = document.getElementById('quote-form');
   if (!form || form.hasAttribute('data-service-form')) return;
@@ -263,18 +309,26 @@
     step: 1,
     service: SERVICES[0],
     answers: {},
-    autoAdvanced: false
+    autoAdvanced: false,
+    sending: false
   };
 
   var STEP_LABELS = {
     1: 'STEP 1 OF 3',
     2: 'STEP 2 OF 3',
     3: 'STEP 3 OF 3',
-    4: 'JOB SHEET GENERATED'
+    4: 'ENQUIRY SENT'
   };
 
   form.innerHTML = [
     '<div class="qb">',
+    '  <input type="hidden" name="_template" value="table">',
+    '  <input type="hidden" name="_captcha" value="false">',
+    '  <input type="hidden" name="page" value="homepage-quote-form">',
+    '  <p class="form-honey" aria-hidden="true">',
+    '    <label for="qb-honey">Leave this field empty</label>',
+    '    <input id="qb-honey" name="_honey" type="text" tabindex="-1" autocomplete="off">',
+    '  </p>',
     '  <div class="qb__top">',
     '    <span class="qb__step-label" id="qb-step-label">' + STEP_LABELS[1] + '</span>',
     '    <div class="qb__progress" aria-hidden="true">',
@@ -315,8 +369,8 @@
     '    </div>',
     '    <div class="qb-sheet-preview">',
     '      <div class="qb-sheet-preview__head">',
-    '        <span>Job Sheet Summary</span>',
-    '        <span>Ready to attach</span>',
+    '        <span>Job summary</span>',
+    '        <span>Check before sending</span>',
     '      </div>',
     '      <div class="qb-sheet-preview__items" id="qb-summary-chips"></div>',
     '    </div>',
@@ -335,26 +389,34 @@
     '      <input id="qb-postcode" name="postcode" type="text" autocomplete="postal-code" placeholder="e.g. CA1, Carlisle, Penrith..." required>',
     '    </div>',
     '    <div class="field">',
-    '      <label for="qb-notes">Anything else Finn should know? <span style="opacity:.55;font-weight:400;">(Optional)</span></label>',
+    '      <label for="qb-email">Email <span class="field__optional">(optional — so Finn can reply by email)</span></label>',
+    '      <input id="qb-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">',
+    '    </div>',
+    '    <div class="field">',
+    '      <label for="qb-notes">Anything else Finn should know? <span class="field__optional">(Optional)</span></label>',
     '      <textarea id="qb-notes" name="message" rows="2" placeholder="Any extra details, preferred callback times, or access notes..."></textarea>',
     '    </div>',
-    '    <button class="btn btn--red btn--lg btn--block" type="submit">Generate &amp; Send Job Sheet &rarr;</button>',
+    '    <button class="btn btn--red btn--lg btn--block" id="qb-submit" type="submit">Send enquiry</button>',
+    '    <p class="service-form__note">This emails your enquiry to Finn. You can also message him on WhatsApp after it has been sent.</p>',
     '    <p class="form__status" id="form-status" role="status" aria-live="polite"></p>',
+    '    <div class="form__fallback" id="qb-fallback" hidden></div>',
     '  </div>',
     '',
-    '  <!-- STEP 4: SLEEK EMAIL PREVIEW & DISPATCH -->',
+    '  <!-- STEP 4: SENT CONFIRMATION. WhatsApp is optional and is not how the enquiry is delivered. -->',
     '  <div class="qb-panel" data-panel="4">',
     '    <div class="qb-nav-bar">',
-    '      <span class="qb-badge"><span class="qb-badge__dot"></span>JOB SHEET READY FOR FINN GRAHAM</span>',
+    '      <span class="qb-badge"><span class="qb-badge__dot"></span>ENQUIRY SENT</span>',
     '      <button type="button" class="qb-back" data-goto="1">&larr; Start another enquiry</button>',
     '    </div>',
+    '    <div class="qb-sent">',
+    '      <h3 class="qb__title" id="qb-sent-live" tabindex="-1">Enquiry sent — Finn will be in touch.</h3>',
+    '      <p class="qb__sub">Your details have been emailed to Finn Graham. He will call or message you about this job.</p>',
+    '    </div>',
+    '    <p class="qb__sub">Optional. Your enquiry is already with Finn. Send the same summary on WhatsApp if you would like to.</p>',
+    '    <a class="btn btn--line-white btn--lg btn--block" id="qb-wa-btn" href="#" target="_blank" rel="noopener">Also send on WhatsApp</a>',
     '    <div class="qb-email-card">',
     '      <div class="qb-email-card__meta" id="qb-email-meta"></div>',
     '      <pre class="qb-email-card__body" id="qb-email-body"></pre>',
-    '    </div>',
-    '    <div class="qb-done-actions">',
-    '      <a class="btn btn--red btn--lg btn--block" id="qb-mailto-btn" href="#">Open in Email App</a>',
-    '      <a class="btn btn--wa-red btn--lg btn--block" id="qb-wa-btn" href="#" target="_blank" rel="noopener">Send via WhatsApp</a>',
     '    </div>',
     '  </div>',
     '</div>'
@@ -463,7 +525,86 @@
     summaryChips.innerHTML = chips.join('');
   }
 
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function setSubmitBusy(busy) {
+    var btn = document.getElementById('qb-submit');
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.textContent = busy ? 'Sending enquiry…' : 'Send enquiry';
+    if (busy) btn.setAttribute('aria-busy', 'true');
+    else btn.removeAttribute('aria-busy');
+  }
+
+  function clearFallback() {
+    var fallback = document.getElementById('qb-fallback');
+    if (!fallback) return;
+    fallback.hidden = true;
+    fallback.textContent = '';
+  }
+
+  function fillFallback(links) {
+    var fallback = document.getElementById('qb-fallback');
+    if (!fallback) return;
+    fallback.hidden = false;
+    fallback.textContent = '';
+    links.forEach(function (item) {
+      var link = document.createElement('a');
+      link.className = item.className;
+      link.href = item.href;
+      link.textContent = item.label;
+      if (item.external) {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
+      fallback.appendChild(link);
+    });
+  }
+
+  function showSendError(waUrl, mailUrl) {
+    statusEl.className = 'form__status is-err';
+    statusEl.textContent = '';
+    statusEl.appendChild(document.createTextNode('We couldn\u2019t send your enquiry. Call Finn on '));
+    var tel = document.createElement('a');
+    tel.href = 'tel:+447495333990';
+    tel.textContent = '07495 333990';
+    statusEl.appendChild(tel);
+    statusEl.appendChild(document.createTextNode(', '));
+    var wa = document.createElement('a');
+    wa.href = waUrl;
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    wa.textContent = 'send it on WhatsApp';
+    statusEl.appendChild(wa);
+    statusEl.appendChild(document.createTextNode(', or '));
+    var mail = document.createElement('a');
+    mail.href = mailUrl;
+    mail.textContent = 'email Finn';
+    statusEl.appendChild(mail);
+    statusEl.appendChild(document.createTextNode('.'));
+    fillFallback([
+      { href: 'tel:+447495333990', label: 'Call 07495 333990', className: 'btn btn--red btn--block' },
+      { href: waUrl, label: 'Send on WhatsApp', className: 'btn btn--line-white btn--block', external: true },
+      { href: mailUrl, label: 'Email Finn', className: 'btn btn--line-white btn--block' }
+    ]);
+    var fallback = document.getElementById('qb-fallback');
+    if (fallback && typeof fallback.scrollIntoView === 'function') {
+      try { fallback.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
+  }
+
   function goToStep(stepNum) {
+    if (state.sending && stepNum !== 4) return;
     state.step = stepNum;
     if (stepNum === 3) {
       renderSummaryChips();
@@ -472,6 +613,8 @@
       statusEl.textContent = '';
       statusEl.className = 'form__status';
     }
+    clearFallback();
+    if (!state.sending) setSubmitBusy(false);
 
     stepLabel.textContent = STEP_LABELS[stepNum] || STEP_LABELS[1];
 
@@ -502,12 +645,16 @@
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (state.step !== 3) return;
+    if (state.step !== 3 || state.sending) return;
 
     var nameInput = document.getElementById('qb-name');
     var phoneInput = document.getElementById('qb-phone');
+    var emailInput = document.getElementById('qb-email');
     var postcodeInput = document.getElementById('qb-postcode');
     var notesInput = document.getElementById('qb-notes');
+    var honeyInput = document.getElementById('qb-honey');
+
+    clearFallback();
 
     var missing = null;
     [nameInput, phoneInput, postcodeInput].forEach(function (input) {
@@ -517,31 +664,41 @@
       if (!ok && !missing) missing = input;
     });
 
-    if (missing) {
+    var email = emailInput ? emailInput.value.trim() : '';
+    var emailOk = !email || isValidEmail(email);
+    if (emailInput) {
+      var emailWrap = emailInput.closest('.field');
+      if (emailWrap) emailWrap.classList.toggle('is-invalid', !emailOk);
+    }
+
+    if (missing || !emailOk) {
       statusEl.className = 'form__status is-err';
-      statusEl.textContent = 'Please enter your name, phone number, and postcode/town in Cumbria.';
-      missing.focus();
+      statusEl.textContent = !emailOk && !missing
+        ? 'Please enter a valid email address, or leave it blank.'
+        : 'Please enter your name, phone number, and postcode or town in Cumbria.';
+      (missing || emailInput).focus();
       return;
     }
 
     var name = nameInput.value.trim();
     var phone = phoneInput.value.trim();
     var postcode = postcodeInput.value.trim();
-    var notes = notesInput.value.trim();
+    var notes = notesInput ? notesInput.value.trim() : '';
     var srv = state.service;
 
     var specLines = srv.questions.map(function (q) {
       return '  • ' + q.key + ': ' + (state.answers[q.key] || 'Not specified');
     }).join('\n');
 
-    var subjectText = 'FG Electrical Job Sheet: ' + srv.name + ' — ' + postcode.toUpperCase() + ' (' + name + ')';
+    var subjectText = 'FG Electrical enquiry: ' + srv.name + ' — ' + postcode + ' (' + name + ')';
     var bodyText = [
-      'FG ELECTRICAL — NEW WEBSITE JOB ENQUIRY',
+      'FG ELECTRICAL — WEBSITE ENQUIRY',
       '==================================================',
       '',
       'CUSTOMER DETAILS',
       '  • Name:      ' + name,
       '  • Phone:     ' + phone,
+      '  • Email:     ' + (email || 'Not provided'),
       '  • Location:  ' + postcode + ' (Cumbria)',
       '',
       'JOB SPECIFICATION (' + srv.name.toUpperCase() + ')',
@@ -551,29 +708,75 @@
       '  ' + (notes || 'None added.'),
       '',
       '==================================================',
-      'Sent via FG Electrical Online Quote Builder'
+      'Sent from the FG Electrical website quote form'
     ].join('\n');
 
-    var mailtoUrl = 'mailto:finngraham87@gmail.com?subject=' + encodeURIComponent(subjectText) + '&body=' + encodeURIComponent(bodyText);
     var waText = [
-      'Hi Finn, I\'ve just filled in a job sheet on your website:',
+      'Hi Finn, I have just sent an enquiry on your website:',
       '',
       '*Service:* ' + srv.name,
       srv.questions.map(function (q) { return '*' + q.key + ':* ' + (state.answers[q.key] || 'Not specified'); }).join('\n'),
       '*Location:* ' + postcode,
-      '*Name:* ' + name + ' (' + phone + ')',
+      '*Name:* ' + name,
+      '*Phone:* ' + phone,
+      email ? '*Email:* ' + email : '',
       notes ? '*Notes:* ' + notes : ''
     ].filter(Boolean).join('\n');
     var waUrl = 'https://wa.me/447495333990?text=' + encodeURIComponent(waText);
+    var mailUrl = 'mailto:finngraham87@gmail.com?subject=' + encodeURIComponent(subjectText) + '&body=' + encodeURIComponent(bodyText);
 
-    document.getElementById('qb-email-meta').innerHTML =
-      '<div><strong>TO:</strong> finngraham87@gmail.com (Finn Graham &middot; FG Electrical)</div>' +
-      '<div><strong>SUBJECT:</strong> ' + subjectText + '</div>';
-    document.getElementById('qb-email-body').textContent = bodyText;
-    document.getElementById('qb-mailto-btn').setAttribute('href', mailtoUrl);
-    document.getElementById('qb-wa-btn').setAttribute('href', waUrl);
+    if (honeyInput && honeyInput.value.trim()) {
+      showSendError(waUrl, mailUrl);
+      return;
+    }
 
-    goToStep(4);
+    var payload = {
+      _subject: subjectText,
+      _template: 'table',
+      _captcha: 'false',
+      _honey: '',
+      name: name,
+      phone: phone,
+      email: email || 'Not provided',
+      location: postcode,
+      service: srv.name,
+      notes: notes || 'None added.',
+      page: window.location.href,
+      source: 'Homepage quote form'
+    };
+    if (email) payload._replyto = email;
+    srv.questions.forEach(function (q) {
+      payload[q.key] = state.answers[q.key] || 'Not specified';
+    });
+
+    state.sending = true;
+    setSubmitBusy(true);
+    form.setAttribute('aria-busy', 'true');
+    statusEl.className = 'form__status';
+    statusEl.textContent = 'Sending your enquiry…';
+
+    var send = window.fgSendEnquiry;
+    var pending = send ? send(payload) : Promise.reject(new Error('Enquiry sender is unavailable'));
+    pending.then(function () {
+      state.sending = false;
+      form.removeAttribute('aria-busy');
+      document.getElementById('qb-email-meta').innerHTML =
+        '<div><strong>SENT TO:</strong> Finn Graham &middot; FG Electrical</div>' +
+        '<div><strong>SUBJECT:</strong> ' + escapeHtml(subjectText) + '</div>';
+      document.getElementById('qb-email-body').textContent = bodyText;
+      document.getElementById('qb-wa-btn').setAttribute('href', waUrl);
+      goToStep(4);
+      var live = document.getElementById('qb-sent-live');
+      if (live && typeof live.scrollIntoView === 'function') {
+        try { live.scrollIntoView({ block: 'start' }); } catch (e) {}
+      }
+      if (live && typeof live.focus === 'function') live.focus();
+    }).catch(function () {
+      state.sending = false;
+      form.removeAttribute('aria-busy');
+      setSubmitBusy(false);
+      showSendError(waUrl, mailUrl);
+    });
   });
 
   renderServices();

@@ -308,15 +308,22 @@
           </div>
         </div>
 
-        <form class="form" id="quote-form" data-service-form novalidate>
+        <form class="form" id="quote-form" data-service-form action="https://formsubmit.co/finngraham87@gmail.com" method="POST">
+ <input type="hidden" name="_subject" value="FG Electrical website enquiry">
+ <input type="hidden" name="_template" value="table">
+ <input type="hidden" name="_captcha" value="false">
+ <input type="hidden" name="page" value="minor-works.html">
+ <p class="form-honey" aria-hidden="true"><label for="enquiry-honey">Leave this field empty</label><input id="enquiry-honey" name="_honey" type="text" tabindex="-1" autocomplete="off"></p>
  <p class="service-form__label">Tell us what you need.</p>
  <div class="field"><label for="service">Service needed</label><select id="service" name="service"><option>Full House Rewires</option><option selected>Minor Works</option><option>Consumer Unit Upgrades</option><option>Extensions &amp; Renovations</option><option>New Build Electrical Installations</option><option>EV Charger Installations</option><option>EICR Safety Reports</option><option>Fault Finding &amp; Repairs</option></select></div>
  <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
  <div class="field-row"><div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" required></div><div class="field"><label for="postcode">Postcode / town</label><input id="postcode" name="postcode" autocomplete="postal-code" required></div></div>
+ <div class="field"><label for="email">Email <span class="field__optional">(optional — so Finn can reply by email)</span></label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>
  <div class="field"><label for="message">Tell us about the job</label><textarea id="message" name="message" rows="4" placeholder="Tell us which rooms or circuits are involved, what is changing and your preferred timing." required></textarea></div>
- <button class="btn btn--red btn--lg btn--block" type="submit">Prepare my enquiry &rarr;</button>
- <p class="service-form__note">Choose email or WhatsApp on the next step. Your enquiry is only sent when you send it in that app.</p>
- <div class="service-send" hidden><p id="form-status" role="status" aria-live="polite"></p><a class="btn btn--red" data-send-email href="#">Open email</a> <a class="btn btn--wa" data-send-wa href="#" target="_blank" rel="noopener">Open WhatsApp</a></div>
+ <button class="btn btn--red btn--lg btn--block" type="submit">Send enquiry</button>
+ <p class="service-form__note">Submitting emails your enquiry to Finn. You can also message him on WhatsApp after it has been sent.</p>
+ <p class="form__status" id="form-status" role="status" aria-live="polite"></p>
+ <div class="form__fallback" id="form-fallback" hidden></div>
  </form>
       </div>
     </section>
@@ -381,7 +388,7 @@
     </a>
   </nav>
 
-  <script src="site.js?v=surge-9"></script>
-  <script src="service-pages.js?v=6"></script>
+  <script src="site.js?v=formsubmit-1"></script>
+  <script src="service-pages.js?v=formsubmit-1"></script>
 </body>
 </html>

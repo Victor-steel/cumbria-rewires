@@ -1466,6 +1466,7 @@ body.menu-open .dock {
 
 .form {
   width: 100%;
+  position: relative;
   background: transparent;
   border: none;
   padding: 0;
@@ -1489,12 +1490,29 @@ body.menu-open .dock {
 .field select option { background: #1E2024; color: #FFFFFF; }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: rgba(255, 255, 255, 0.42); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px rgba(229,64,80,.25); background: #25282D; }
-.field.is-invalid input, .field.is-invalid select { border-color: var(--red); }
+.field.is-invalid input, .field.is-invalid select, .field.is-invalid textarea { border-color: var(--red); }
+.field__optional { opacity: .55; font-weight: 400; }
 .form .btn--primary { background: var(--red); border-color: var(--red); color: #fff; }
 .form .btn--primary:hover { background: var(--red-deep); border-color: var(--red-deep); }
 .form__status { min-height: 1.5em; font-weight: 600; font-size: 0.94rem; line-height: 1.5; }
 .form__status.is-ok { color: #4ADE80; }
 .form__status.is-err { color: #FF6B7A; }
+.form__status a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.form__fallback { display: grid; gap: 10px; }
+.form__fallback[hidden] { display: none !important; }
+.form-honey {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.btn:disabled { opacity: 0.72; cursor: progress; }
 
 /* Interactive 3-Step Quote Builder */
 .qb { display: grid; gap: 14px; color: #FFFFFF; }
@@ -1717,9 +1735,11 @@ body.menu-open .dock {
   .form {
     width: calc(100% - 56px);
     max-width: 565px;
+    max-height: calc(100dvh - var(--header-h) - 36px);
     margin-inline: auto;
     padding: 0;
     gap: clamp(12px, 1.6vh, 16px);
+    overflow-y: auto;
   }
   .qb { gap: clamp(13px, 1.8vh, 18px); }
   .qb-panel.is-active { gap: clamp(13px, 1.8vh, 18px); }
