@@ -88,5 +88,5 @@ Never replace, omit, or alter these details without client confirmation:
 6. **The Rewire Process ("What to expect"):** Clear project planning, floorboard care, clean chasing, and full handover.
 7. **Accreditation & Qualifications:** NAPIT Registered, 2391-52 Inspection & Testing, Level 3 NVQ Electrotechnical, Fully Insured.
 8. **Homeowner FAQs:** Common questions on cost, timescales, dust containment, certification, and property preparation.
-9. **Quote Form:** Clean enquiry docket pre-filling service selection, submitting to `finngraham87@gmail.com` via mailto with fallback.
+9. **Quote Form:** Clean enquiry docket. Submitting posts to `finngraham87@gmail.com` through FormSubmit. WhatsApp stays an optional extra after a successful send. If JavaScript is unavailable, the form posts to `https://formsubmit.co/finngraham87@gmail.com`.
 10. **Footer & Mobile Dock:** Thumb-friendly direct phone, WhatsApp, and quote actions.
